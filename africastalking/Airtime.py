@@ -86,14 +86,15 @@ class AirtimeService(APIService):
 
         url = self._make_url("/send")
         data = {"username": self._username, "recipients": json.dumps(recipients)}
+        headers = dict(self._headers)
         if idempotency_key:
-            self._headers["Idempotency-Key"] = idempotency_key
+            headers["Idempotency-Key"] = idempotency_key
         if max_num_retry:
             data["maxNumRetry"] = max_num_retry
         return self._make_request(
             url,
             "POST",
-            headers=self._headers,
+            headers=headers,
             params=None,
             data=data,
             callback=callback,

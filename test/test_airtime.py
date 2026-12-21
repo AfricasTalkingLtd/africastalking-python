@@ -102,6 +102,24 @@ class TestAirtimeService(unittest.TestCase):
         )
         assert res["numSent"] == 2
 
+    @responses.activate
+    def test_idempotency_key_is_not_reused_by_later_sends(self):
+        url = "https://api.africastalking.com/version1/airtime/send"
+        responses.add(responses.POST, url, json={"numSent": 1}, status=200)
+        responses.add(responses.POST, url, json={"numSent": 1}, status=200)
+        airtime = africastalking.AirtimeService(USERNAME, API_KEY)
+
+        airtime.send(
+            phone_number="+254718763456",
+            amount="100",
+            currency_code="KES",
+            idempotency_key="req-5678",
+        )
+        airtime.send(phone_number="+254718769881", amount="250", currency_code="KES")
+
+        assert responses.calls[0].request.headers["Idempotency-Key"] == "req-5678"
+        assert "Idempotency-Key" not in responses.calls[1].request.headers
+
     def test_missing_parameter_send_failure(self):
         def missing_amount():
             service.send(
